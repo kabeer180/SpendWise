@@ -52,6 +52,8 @@ Then open the address Vite prints, usually http://localhost:5173.
 
 `npm run build` produces a static site in `dist/`. Vite is configured with `base: './'`, so the build works from any path, including GitHub Pages or Netlify. The service worker needs the site to be served over HTTPS (or from localhost).
 
+This repository deploys itself to GitHub Pages with `.github/workflows/deploy.yml`. Every push to `main` runs the lint, type-check, tests and build, and publishes the app only if all of them pass. Pages must be turned on once in the repository's Settings > Pages, with Source set to **GitHub Actions**.
+
 ## How it is built
 
 - React 19, strict TypeScript, Vite, Tailwind CSS 4, Recharts, lucide-react icons, `idb` for IndexedDB and `vite-plugin-pwa`.
