@@ -46,6 +46,12 @@ describe('goalProgress', () => {
     expect(p.onTrack).toBe(false);
   });
 
+  it('does not call a goal behind when no monthly plan is set', () => {
+    const p = goalProgress(goal({ target: rs(60000), initialSaved: rs(5000), targetDate: '2027-06-30' }), '2026-12-11');
+    expect(p.onTrack).toBeNull();
+    expect(p.requiredMonthly).toBe(rs(7858));
+  });
+
   it('tracks this month’s remaining commitment', () => {
     const g = goal({ target: rs(10000), monthlyContribution: rs(2000), contributions: [{ id: 'x', date: '2026-12-03', amount: rs(500) }] });
     const p = goalProgress(g, '2026-12-11');

@@ -21,7 +21,8 @@ async function renderApp(route = 'dashboard') {
   window.location.hash = `#/${route}`;
   const user = userEvent.setup();
   const utils = render(<App />);
-  await screen.findByRole('heading', { level: 1 });
+  // Screens load lazily; under a busy test run the charts chunk can take over a second.
+  await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
   return { user, ...utils };
 }
 
@@ -212,7 +213,7 @@ describe('SpendWise app', () => {
         }),
       );
       const { unmount } = await renderApp(route);
-      const heading = await screen.findByRole('heading', { level: 1 });
+      const heading = await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
       expect(heading).toBeInTheDocument();
       expect(screen.queryByText('This screen ran into a problem')).not.toBeInTheDocument();
       await act(async () => {

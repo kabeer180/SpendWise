@@ -37,6 +37,11 @@ export interface SafeToSpend {
   dailyLimit: Paise;
   /** Remaining overall budget for the month, or null when no overall limit is set. */
   remainingBudget: Paise | null;
+  /**
+   * Daily amount that keeps you within your overall limit, set only when that limit leaves
+   * less to spend than safeToSpend does. Null when there is no limit or it isn't the tighter one.
+   */
+  limitDailyLimit: Paise | null;
 }
 
 /**
@@ -108,6 +113,8 @@ export function calculateSafeToSpend(input: {
   const safeToSpend = availableMoney - upcomingBillsTotal - plannedTotal - savingsTotal;
   const daysLeft = daysLeftInMonth(today);
   const overall = overallBudgetStatus(transactions, settings, month);
+  const remainingBudget = overall ? overall.remaining : null;
+  const limitIsTighter = remainingBudget !== null && remainingBudget < safeToSpend;
 
   return {
     month,
@@ -126,6 +133,7 @@ export function calculateSafeToSpend(input: {
     safeToSpend,
     daysLeft,
     dailyLimit: safeToSpend > 0 ? Math.floor(safeToSpend / daysLeft) : 0,
-    remainingBudget: overall ? overall.remaining : null,
+    remainingBudget,
+    limitDailyLimit: limitIsTighter ? Math.floor(Math.max(0, remainingBudget) / daysLeft) : null,
   };
 }

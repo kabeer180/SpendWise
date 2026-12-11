@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useStore } from '../state/store';
-import { Card, CategoryDot, EmptyState, PageHeader, ProgressBar, Segmented, Select, Stat } from '../components/ui';
+import { Card, EmptyState, PageHeader, ProgressBar, Segmented, Select, Stat } from '../components/ui';
 import { calendarYearSummary, change, financialYearSummary, monthlySeries, spendingByCategory } from '../domain/calculations';
 import { budgetLevelLabel, categoryBudgetStatus } from '../domain/budgets';
 import { findCategory } from '../domain/categories';
@@ -166,11 +166,11 @@ export default function Reports() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
                   <CartesianGrid vertical={false} stroke={colors.grid} />
-                  <XAxis dataKey="month" {...axisProps} />
+                  <XAxis dataKey="month" padding={{ left: 16, right: 16 }} {...axisProps} />
                   <YAxis tickFormatter={tick} width={56} {...axisProps} />
                   <ReferenceLine y={0} stroke={colors.axis} strokeDasharray="3 3" />
                   <Tooltip formatter={fmt} contentStyle={tooltipStyle} />
-                  <Line type="monotone" dataKey="Saved" stroke={colors.income} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 5 }} />
+                  <Line type="linear" dataKey="Saved" stroke={colors.income} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 5 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -200,11 +200,10 @@ export default function Reports() {
                 return (
                   <li key={c.categoryId} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm">
                     <span className="flex min-w-0 items-center gap-2 text-slate-700 dark:text-slate-300">
-                      <CategoryDot color={category.color} />
                       <span className="truncate">{category.name}</span>
                     </span>
                     <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden>
-                      <div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: colors.income }} />
+                      <div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: colors.expenses }} />
                     </div>
                     <span className="num text-right text-slate-900 dark:text-white">
                       {formatINR(c.amount)} <span className="text-xs text-slate-400">{formatPercent(share)}</span>

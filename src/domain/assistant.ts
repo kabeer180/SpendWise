@@ -232,6 +232,13 @@ export function answerQuestion(question: string, data: AppData, today: ISODate):
         `Upcoming bills: ${formatINR(s.upcomingBillsTotal)}`,
         `Planned expenses: ${formatINR(s.plannedTotal)}`,
         `Savings still to set aside: ${formatINR(s.savingsTotal)}`,
+        ...(s.limitDailyLimit !== null && s.remainingBudget !== null
+          ? [
+              s.remainingBudget > 0
+                ? `Your overall spending limit is tighter: it leaves ${formatINR(s.remainingBudget)}, about ${formatINR(s.limitDailyLimit)} a day.`
+                : `You have already reached your overall spending limit for this month.`,
+            ]
+          : []),
         'Based on what you recorded in SpendWise, not your bank balance.',
       ],
     };

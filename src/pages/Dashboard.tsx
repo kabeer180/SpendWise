@@ -184,9 +184,15 @@ export function Dashboard() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Card title="Safe to spend" description="From what you recorded; not a bank balance." className="lg:col-span-1">
-              <p className={`num text-3xl font-semibold ${safe.safeToSpend < 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white'}`}>
-                {formatINR(safe.safeToSpend)}
-              </p>
+              {safe.incomeSource === 'none' ? (
+                <p className="num text-3xl font-semibold text-slate-400 dark:text-slate-500" aria-label="Not calculated yet">
+                  —
+                </p>
+              ) : (
+                <p className={`num text-3xl font-semibold ${safe.safeToSpend < 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white'}`}>
+                  {formatINR(safe.safeToSpend)}
+                </p>
+              )}
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 {safe.incomeSource === 'none'
                   ? 'Add income or set your monthly allowance in Budgets to calculate this.'
@@ -194,6 +200,13 @@ export function Dashboard() {
                     ? `About ${formatINR(safe.dailyLimit)} a day for ${safe.daysLeft} day${safe.daysLeft === 1 ? '' : 's'}`
                     : 'Commitments use up what is left this month.'}
               </p>
+              {safe.incomeSource !== 'none' && safe.limitDailyLimit !== null && (
+                <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
+                  {safe.limitDailyLimit > 0
+                    ? `To stay within your monthly limit: about ${formatINR(safe.limitDailyLimit)} a day.`
+                    : 'You have reached your monthly limit.'}
+                </p>
+              )}
               <a href="#/budgets" className="mt-3 inline-block text-sm font-medium text-brand-600 hover:underline dark:text-brand-500">
                 See how this is calculated
               </a>

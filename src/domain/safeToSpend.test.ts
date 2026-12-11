@@ -68,4 +68,30 @@ describe('calculateSafeToSpend', () => {
     });
     expect(r.remainingBudget).toBe(rs(3800));
   });
+
+  it('gives a daily amount for the overall limit only when the limit is tighter', () => {
+    const tight = calculateSafeToSpend({
+      ...base,
+      settings: { ...DEFAULT_SETTINGS, monthlyIncome: rs(15000), overallLimit: rs(10000), overallLimitSince: '2026-12' },
+      transactions: [tx({ amount: rs(1250), date: '2026-12-11' })],
+    });
+    expect(tight.safeToSpend).toBe(rs(13750));
+    expect(tight.remainingBudget).toBe(rs(8750));
+    // 21 days left in December from the 11th.
+    expect(tight.limitDailyLimit).toBe(Math.floor(rs(8750) / 21));
+
+    const loose = calculateSafeToSpend({
+      ...base,
+      settings: { ...DEFAULT_SETTINGS, monthlyIncome: rs(5000), overallLimit: rs(10000), overallLimitSince: '2026-12' },
+      transactions: [tx({ amount: rs(1250), date: '2026-12-11' })],
+    });
+    expect(loose.limitDailyLimit).toBeNull();
+
+    const over = calculateSafeToSpend({
+      ...base,
+      settings: { ...DEFAULT_SETTINGS, monthlyIncome: rs(15000), overallLimit: rs(1000), overallLimitSince: '2026-12' },
+      transactions: [tx({ amount: rs(1250), date: '2026-12-11' })],
+    });
+    expect(over.limitDailyLimit).toBe(0);
+  });
 });

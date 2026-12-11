@@ -65,8 +65,9 @@ export function goalProgress(goal: SavingsGoal, todayDate: ISODate): GoalProgres
 
   let onTrack: boolean | null = null;
   if (complete) onTrack = true;
-  else if (goal.targetDate && projectedMonth) onTrack = projectedMonth <= monthKey(goal.targetDate) && !overdue;
-  else if (goal.targetDate) onTrack = false;
+  else if (overdue) onTrack = false;
+  else if (goal.targetDate && projectedMonth) onTrack = projectedMonth <= monthKey(goal.targetDate);
+  // With a target date but no monthly plan there is nothing to be behind on yet, so leave it unknown.
 
   const remainingThisMonth = complete
     ? 0

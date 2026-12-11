@@ -72,6 +72,13 @@ export function SafeToSpendBreakdown({ value }: { value: SafeToSpend }) {
               ? `About ${formatINR(value.dailyLimit)} a day for the ${value.daysLeft} day${value.daysLeft === 1 ? '' : 's'} left this month.`
               : 'Your planned commitments already use up the money available this month.'}
           </p>
+          {value.limitDailyLimit !== null && value.remainingBudget !== null && (
+            <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">
+              {value.remainingBudget > 0
+                ? `Your overall spending limit is tighter: it leaves ${formatINR(value.remainingBudget)} this month, about ${formatINR(value.limitDailyLimit)} a day.`
+                : 'You have already reached your overall spending limit for this month.'}
+            </p>
+          )}
         </div>
       </div>
       {value.incomeSource === 'expected' && (

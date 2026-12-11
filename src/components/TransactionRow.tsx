@@ -77,7 +77,7 @@ export function TransactionRow({
         {t.split && <p className="num text-xs text-slate-400">of {formatINR(t.split.total)}</p>}
       </div>
       {(onEdit || onDelete) && (
-        <div className="flex shrink-0 gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+        <div className="flex shrink-0 gap-0.5 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:transition-opacity [@media(hover:hover)_and_(pointer:fine)]:group-focus-within:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100">
           {onEdit && (
             <IconButton label={`Edit ${title}`} onClick={() => onEdit(t)}>
               <Pencil className="h-4 w-4" />
