@@ -37,6 +37,15 @@ describe('formatINRCompact', () => {
     expect(formatINRCompact(32000000)).toBe('₹3.2L');
     expect(formatINRCompact(1100000000)).toBe('₹1.1Cr');
   });
+
+  it('moves to the next unit when rounding reaches it', () => {
+    expect(formatINRCompact(99960)).toBe('₹1K'); // ₹999.60
+    expect(formatINRCompact(9996000)).toBe('₹1L'); // ₹99,960
+    expect(formatINRCompact(999600000)).toBe('₹1Cr'); // ₹99.96 lakh
+    expect(formatINRCompact(-9996000)).toBe('−₹1L');
+    expect(formatINRCompact(9940000)).toBe('₹99.4K');
+    expect(formatINRCompact(0)).toBe('₹0');
+  });
 });
 
 describe('parseAmount', () => {

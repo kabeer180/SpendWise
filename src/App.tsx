@@ -1,21 +1,22 @@
-import { Component, lazy, Suspense, useEffect, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { StoreProvider, useStore } from './state/store';
 import { ToastProvider } from './components/Toast';
 import { QuickAddProvider } from './components/QuickAdd';
 import { Layout } from './components/Layout';
 import { Button, Spinner } from './components/ui';
+import { lazyPage } from './lib/lazyPage';
 import { useRoute, type Route } from './lib/router';
 import { resolveDark, THEME_STORAGE_KEY } from './lib/theme';
 import { Dashboard } from './pages/Dashboard';
 import { Transactions } from './pages/Transactions';
 
 // Chart-heavy and rarely opened screens load on demand to keep the first load small.
-const Budgets = lazy(() => import('./pages/Budgets'));
-const Insights = lazy(() => import('./pages/Insights'));
-const Subscriptions = lazy(() => import('./pages/Subscriptions'));
-const Goals = lazy(() => import('./pages/Goals'));
-const Reports = lazy(() => import('./pages/Reports'));
-const SettingsPage = lazy(() => import('./pages/Settings'));
+const Budgets = lazyPage(() => import('./pages/Budgets'));
+const Insights = lazyPage(() => import('./pages/Insights'));
+const Subscriptions = lazyPage(() => import('./pages/Subscriptions'));
+const Goals = lazyPage(() => import('./pages/Goals'));
+const Reports = lazyPage(() => import('./pages/Reports'));
+const SettingsPage = lazyPage(() => import('./pages/Settings'));
 
 function ThemeSync() {
   const { data, status } = useStore();
