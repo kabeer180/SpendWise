@@ -49,6 +49,42 @@ const ALL_STORES = [...STORES, 'meta'] as const;
 
 let dbPromise: Promise<IDBPDatabase<SpendWiseDB>> | null = null;
 
+/**
+ * Other tabs or windows of SpendWise keep their own copy of the data in memory. After every
+ * successful write this tab tells them, so they reload instead of later saving stale copies
+ * over what this tab saved. A BroadcastChannel never delivers a message to the object that sent it.
+ */
+const CHANNEL_NAME = 'spendwise-data';
+let channel: BroadcastChannel | null | undefined;
+
+function getChannel(): BroadcastChannel | null {
+  if (channel === undefined) {
+    channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(CHANNEL_NAME) : null;
+    // In Node (tests) an open channel would keep the process alive.
+    (channel as { unref?: () => void } | null)?.unref?.();
+  }
+  return channel;
+}
+
+function announceChange() {
+  try {
+    getChannel()?.postMessage({ type: 'changed' });
+  } catch {
+    // Telling other tabs is best effort; the data is already saved.
+  }
+}
+
+/** Calls `listener` whenever another tab saves a change. Returns a function that stops listening. */
+export function onExternalChange(listener: () => void): () => void {
+  const ch = getChannel();
+  if (!ch) return () => undefined;
+  const handler = (event: MessageEvent) => {
+    if ((event.data as { type?: unknown } | null)?.type === 'changed') listener();
+  };
+  ch.addEventListener('message', handler);
+  return () => ch.removeEventListener('message', handler);
+}
+
 export function getDb(): Promise<IDBPDatabase<SpendWiseDB>> {
   if (!dbPromise) {
     dbPromise = openDB<SpendWiseDB>(DB_NAME, DB_VERSION, {
@@ -66,6 +102,12 @@ export function getDb(): Promise<IDBPDatabase<SpendWiseDB>> {
       },
       blocked() {
         console.warn('SpendWise database upgrade is blocked by another open tab.');
+      },
+      blocking(_current, _next, event) {
+        // A newer version of SpendWise opened in another tab and needs to upgrade the database.
+        // Close this connection so the upgrade is not stuck; the next read or write reopens it.
+        (event.target as IDBDatabase).close();
+        dbPromise = null;
       },
       terminated() {
         dbPromise = null;
@@ -128,6 +170,7 @@ export async function commit(changes: Changes): Promise<void> {
     if (changes.settings) ops.push(tx.objectStore('meta').put(changes.settings, 'settings'));
     if (changes.insightFeedback) ops.push(tx.objectStore('meta').put(changes.insightFeedback, 'insightFeedback'));
   });
+  announceChange();
 }
 
 /**
@@ -182,6 +225,7 @@ export async function replaceAll(data: AppData): Promise<void> {
     ops.push(tx.objectStore('meta').put(data.settings, 'settings'));
     ops.push(tx.objectStore('meta').put(data.insightFeedback, 'insightFeedback'));
   });
+  announceChange();
 }
 
 /** Asks the browser not to evict SpendWise data under storage pressure. */

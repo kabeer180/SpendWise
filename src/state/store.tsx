@@ -3,7 +3,7 @@ import { allCategories, buildCategoryMap } from '../domain/categories';
 import { today as getToday } from '../domain/dates';
 import { createId } from '../domain/transactions';
 import { nextDueDate } from '../domain/recurring';
-import { commit, loadAll, replaceAll, requestPersistentStorage, type Changes } from '../data/db';
+import { commit, loadAll, onExternalChange, replaceAll, requestPersistentStorage, type Changes } from '../data/db';
 import type {
   AppData,
   Category,
@@ -23,6 +23,10 @@ import { emptyAppData } from '../domain/types';
  * The single source of truth for app data. Components read from here and change data only
  * through these actions. Each action saves to IndexedDB first and updates the in-memory state
  * only after the save succeeds, so the screen never shows data that wasn't stored.
+ *
+ * Actions run one at a time, in the order they were called. Many of them read the current data
+ * and write back a changed copy (settings, insight feedback, goal contributions), so two running
+ * at once could each start from the same copy and the second would undo the first.
  */
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
@@ -103,6 +107,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dataRef = useRef<AppData>(data);
   const [loadCount, setLoadCount] = useState(0);
   const today = useToday();
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+
+  /** Runs `task` after every earlier queued task has finished, successfully or not. */
+  const serial = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const result = queueRef.current.then(task);
+    queueRef.current = result.catch(() => undefined);
+    return result;
+  }, []);
 
   const setData = useCallback((next: AppData) => {
     dataRef.current = next;
@@ -133,6 +145,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [loadCount, setData]);
 
+  // Another tab saved a change: reload so this tab shows it and never writes back stale data.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    let active = true;
+    const stop = onExternalChange(() => {
+      void serial(async () => {
+        try {
+          const loaded = await loadAll();
+          if (active) setData(loaded);
+        } catch (err) {
+          console.error(err);
+        }
+      });
+    });
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [status, serial, setData]);
+
   /** Saves changes, then applies the same changes to memory. */
   const apply = useCallback(
     async (changes: Changes, update: (d: AppData) => AppData) => {
@@ -144,7 +176,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const actions = useMemo<StoreActions>(() => {
     const get = () => dataRef.current;
-    return {
+    const raw: StoreActions = {
       async saveTransaction(tx) {
         const settings: Settings = { ...get().settings, lastPaymentMethod: tx.paymentMethod };
         await apply({ transactions: { put: [tx] }, settings }, (d) => ({
@@ -274,7 +306,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setData(empty);
       },
     };
-  }, [apply, setData]);
+    const queued = {} as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    for (const [name, fn] of Object.entries(raw) as Array<[string, (...args: unknown[]) => Promise<unknown>]>) {
+      queued[name] = (...args) => serial(() => fn(...args));
+    }
+    return queued as unknown as StoreActions;
+  }, [apply, serial, setData]);
 
   const categories = useMemo(() => allCategories(data.customCategories), [data.customCategories]);
   const categoryMap = useMemo(() => buildCategoryMap(data.customCategories), [data.customCategories]);

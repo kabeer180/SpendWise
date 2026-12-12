@@ -39,18 +39,27 @@ export function formatINR(paise: Paise, options: { fixed?: boolean; signed?: boo
   return text;
 }
 
+const COMPACT_UNITS: ReadonlyArray<{ size: number; suffix: string }> = [
+  { size: 1, suffix: '' },
+  { size: 1_000, suffix: 'K' },
+  { size: 1_00_000, suffix: 'L' },
+  { size: 1_00_00_000, suffix: 'Cr' },
+];
+
 /** Short form for chart axes: ₹950, ₹12.5K, ₹3.2L, ₹1.1Cr. */
 export function formatINRCompact(paise: Paise): string {
   const rupees = Math.abs(paise) / 100;
   const sign = paise < 0 ? '−' : '';
-  if (rupees >= 1_00_00_000) return `${sign}₹${trim(rupees / 1_00_00_000)}Cr`;
-  if (rupees >= 1_00_000) return `${sign}₹${trim(rupees / 1_00_000)}L`;
-  if (rupees >= 1_000) return `${sign}₹${trim(rupees / 1_000)}K`;
-  return `${sign}₹${trim(rupees)}`;
+  let i = COMPACT_UNITS.length - 1;
+  while (i > 0 && rupees < COMPACT_UNITS[i]!.size) i--;
+  // Rounding can push a value up to the next unit (₹99,960 is "100K"), so show it in that unit instead (₹1L).
+  while (i < COMPACT_UNITS.length - 1 && roundCompact(rupees / COMPACT_UNITS[i]!.size) * COMPACT_UNITS[i]!.size >= COMPACT_UNITS[i + 1]!.size) i++;
+  const unit = COMPACT_UNITS[i]!;
+  return `${sign}₹${roundCompact(rupees / unit.size)}${unit.suffix}`;
 }
 
-function trim(n: number): string {
-  return n >= 100 ? Math.round(n).toString() : (Math.round(n * 10) / 10).toString();
+function roundCompact(n: number): number {
+  return n >= 100 ? Math.round(n) : Math.round(n * 10) / 10;
 }
 
 export function formatNumber(n: number): string {

@@ -3,7 +3,7 @@ import { parseAmount } from './money';
 import type { Category, ISODate, Paise, PaymentMethod, SplitInfo, Transaction, TransactionType } from './types';
 import { PAYMENT_METHODS, TRANSACTION_TYPES } from './types';
 
-export const MAX_AMOUNT: Paise = 100_00_00_000_00; // ₹100 crore per transaction
+export const MAX_AMOUNT: Paise = 100_00_00_000_00; // ₹10 crore per transaction (10,000,000,000 paise)
 export const MAX_TEXT = 200;
 export const MAX_NOTES = 1000;
 
