@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { closeDb, DB_NAME, loadAll, replaceAll } from '../data/db';
 import { createBackup } from '../domain/backup';
@@ -222,4 +222,27 @@ describe('SpendWise app', () => {
       unmount();
     },
   );
+
+  it('reminds about a backup on the dashboard until one is downloaded or snoozed', async () => {
+    const transactions = Array.from({ length: 12 }, (_, i) => tx({ id: `b${i}`, amount: rs(100), categoryId: 'groceries', date: today() }));
+    await replaceAll(appData({ transactions }));
+    const { user, unmount } = await renderApp();
+    expect(await screen.findByText('Time for a backup')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Remind me in a week' }));
+    await waitFor(() => expect(screen.queryByText('Time for a backup')).not.toBeInTheDocument());
+    expect((await loadAll()).settings.backupReminderSnoozedUntil).not.toBeNull();
+    unmount();
+
+    await replaceAll(appData({ transactions }));
+    await closeDb();
+    const createObjectURL = vi.fn(() => 'blob:backup');
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const second = await renderApp();
+    await second.user.click(await screen.findByRole('button', { name: 'Download backup' }));
+    await waitFor(() => expect(screen.queryByText('Time for a backup')).not.toBeInTheDocument());
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect((await loadAll()).settings.lastBackupAt).not.toBeNull();
+    second.unmount();
+  });
 });

@@ -202,6 +202,10 @@ function parseSettings(v: unknown): Settings {
     s.lastPaymentMethod = v.lastPaymentMethod as Settings['lastPaymentMethod'];
   }
   if (v.smallPurchaseThreshold !== undefined) s.smallPurchaseThreshold = money(v, 'smallPurchaseThreshold', 'Settings');
+  if (typeof v.lastBackupAt === 'string' && !Number.isNaN(Date.parse(v.lastBackupAt))) s.lastBackupAt = v.lastBackupAt;
+  if (typeof v.backupReminderSnoozedUntil === 'string' && isValidDate(v.backupReminderSnoozedUntil)) {
+    s.backupReminderSnoozedUntil = v.backupReminderSnoozedUntil;
+  }
   return s;
 }
 

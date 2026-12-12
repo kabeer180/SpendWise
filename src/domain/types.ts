@@ -123,6 +123,10 @@ export interface Settings {
   lastPaymentMethod: PaymentMethod;
   /** Purchases at or below this amount count as "small" for the repeated-purchase insight. */
   smallPurchaseThreshold: Paise;
+  /** When a backup was last downloaded (ISO timestamp), or null if never. */
+  lastBackupAt: string | null;
+  /** The backup reminder stays hidden until this date. */
+  backupReminderSnoozedUntil: ISODate | null;
 }
 
 export type InsightFeedback = 'useful' | 'unnecessary' | 'justified';
@@ -146,6 +150,8 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   lastPaymentMethod: 'upi',
   smallPurchaseThreshold: 20000, // ₹200
+  lastBackupAt: null,
+  backupReminderSnoozedUntil: null,
 };
 
 export function emptyAppData(): AppData {
