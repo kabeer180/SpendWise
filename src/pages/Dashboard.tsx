@@ -4,6 +4,7 @@ import { useStore } from '../state/store';
 import { useQuickAdd } from '../components/QuickAdd';
 import { TransactionRow } from '../components/TransactionRow';
 import { DeleteTransactionDialog } from '../components/DeleteTransaction';
+import { BackupReminderCard } from '../components/BackupReminder';
 import { Badge, Button, Card, CategoryDot, EmptyState, PageHeader, ProgressBar, Stat } from '../components/ui';
 import { errorMessage, useToast } from '../components/Toast';
 import { compareWithPreviousMonth, monthSummary, spendingByCategory, spendingPace, type Change } from '../domain/calculations';
@@ -162,6 +163,7 @@ export function Dashboard() {
         }
       />
       <DueRecurring />
+      <BackupReminderCard />
       {!hasAny ? (
         <Welcome />
       ) : (

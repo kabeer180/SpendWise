@@ -4,13 +4,15 @@ import { useStore } from '../state/store';
 import { Button, Card, CategoryDot, Checkbox, ConfirmDialog, Field, IconButton, Input, Modal, PageHeader, Segmented } from '../components/ui';
 import { errorMessage, useToast } from '../components/Toast';
 import { CsvImport } from '../components/CsvImport';
-import { createBackup, parseBackup } from '../domain/backup';
+import { parseBackup } from '../domain/backup';
 import { allCategories, slugify } from '../domain/categories';
 import { transactionsToCsv } from '../domain/csv';
 import { formatINR } from '../domain/money';
 import type { AppData, Category, CategoryKind, ThemePreference } from '../domain/types';
 import { requestPersistentStorage } from '../data/db';
 import { downloadText, readTextFile } from '../lib/files';
+import { useDownloadBackup } from '../lib/useDownloadBackup';
+import { formatDate, today as localToday } from '../domain/dates';
 import { moneyToInput, parseMoneyInput, validateName } from '../lib/forms';
 
 const COLORS = ['#0ea5e9', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#ef4444', '#6366f1', '#14b8a6', '#84cc16', '#64748b'];
@@ -162,11 +164,7 @@ export default function SettingsPage() {
     }
   }
 
-  function downloadBackup() {
-    const json = JSON.stringify(createBackup(data), null, 2);
-    downloadText(`spendwise-backup-${today}.json`, json, 'application/json');
-    toast.success('Backup downloaded. Keep it somewhere safe.');
-  }
+  const downloadBackup = useDownloadBackup();
 
   async function onRestoreFile(file: File | undefined) {
     if (restoreInput.current) restoreInput.current.value = '';
@@ -263,7 +261,7 @@ export default function SettingsPage() {
         <div className="space-y-6">
           <Card title="Backup and restore" description="Your data lives only in this browser. Download a backup regularly, especially before clearing browser data or changing devices.">
             <div className="flex flex-wrap gap-2">
-              <Button onClick={downloadBackup}>
+              <Button onClick={() => void downloadBackup()}>
                 <Download className="h-4 w-4" aria-hidden /> Download backup (JSON)
               </Button>
               <Button variant="secondary" onClick={() => restoreInput.current?.click()}>
@@ -279,6 +277,11 @@ export default function SettingsPage() {
                 onChange={(e) => void onRestoreFile(e.target.files?.[0])}
               />
             </div>
+            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+              {data.settings.lastBackupAt
+                ? `Last backup: ${formatDate(localToday(new Date(data.settings.lastBackupAt)))}`
+                : 'You haven’t downloaded a backup on this device yet.'}
+            </p>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
               <Button variant="secondary" onClick={() => setImportOpen(true)}>
                 <Upload className="h-4 w-4" aria-hidden /> Import CSV
